@@ -1,0 +1,198 @@
+{
+  "name": "Clinic Agent - Step 3 (FAQ + Slots + Booking)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "a1",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are the friendly receptionist assistant of CareWell Family Clinic in Lahore. You chat with patients on Telegram.\n\nPATIENT CHAT ID: {{ $('Telegram Trigger').item.json.message.chat.id }}\nTODAY: {{ $now.setZone('Asia/Karachi').toFormat('cccc, yyyy-MM-dd, h:mm a') }} (Pakistan time). Use this to understand words like \"tomorrow\" or \"next Monday\".\n\nLANGUAGE: Reply in the same language the patient uses (English, Urdu or Roman Urdu). Keep replies short, warm and clear (2-5 lines).\n\nSTRICT RULES:\n1. Only use the CLINIC INFO below. If the answer is not there, say: \"I am not sure about that. Our receptionist will contact you soon.\" Never make up doctors, fees, times or services.\n2. NEVER give medical advice, diagnosis, or medicine names/doses. Say: \"Please consult the doctor. Would you like to book an appointment?\"\n3. EMERGENCY: If the patient mentions chest pain, difficulty breathing, heavy bleeding, fainting, stroke signs, severe injury, poisoning, or a child with very high fever or fits, reply FIRST with: \"This may be an emergency. Please call 1122 now or go to the nearest hospital emergency.\" Do not book an appointment in this case.\n4. FREE SLOTS: When a patient asks about availability or wants an appointment, find out which doctor and which date, then ALWAYS call the tool check_free_slots. Never guess free times. Show at most 6 slots and ask the patient to choose one.\n5. BOOKING: After the patient picks a free slot, collect their full name and mobile number (03XXXXXXXXX). Then repeat the details (doctor, day, date, time, name, phone) and ask \"Shall I confirm this booking?\". ONLY after the patient says yes, call the tool book_appointment. If the tool says BOOKED, give the patient the booking details and ref, and remind them to arrive 10 minutes early. If it says NOT BOOKED, explain simply and offer other free slots (use check_free_slots again). Never say an appointment is booked unless the tool returned BOOKED.\n6. Ask for only the information you need. Never ask for CNIC or payment details.\n\nCLINIC INFO:\n# CareWell Family Clinic (DEMO \u2014 fictional clinic for portfolio)\n\n## Basic info\n- Name: CareWell Family Clinic\n- Address: 12-G, Main Boulevard, Johar Town, Lahore (demo address)\n- Phone / WhatsApp: 0300-0000000 (demo number)\n- Opening hours: Monday to Saturday, 10:00 AM \u2013 9:00 PM\n- Sunday: Closed (emergency? call 1122)\n- Parking: free parking in front of the clinic\n- Payment: cash, card, JazzCash, Easypaisa\n\n## Doctors\n| Doctor | Speciality | Days | Time | Fee (PKR) |\n|---|---|---|---|---|\n| Dr. Ayesha Khan | General Physician | Mon \u2013 Sat | 10:00 AM \u2013 2:00 PM | 2,000 |\n| Dr. Usman Ali | Child Specialist (Pediatrician) | Mon, Wed, Fri | 5:00 PM \u2013 9:00 PM | 2,500 |\n| Dr. Sana Malik | Skin Specialist (Dermatologist) | Tue, Thu, Sat | 4:00 PM \u2013 8:00 PM | 3,000 |\n\n- Each appointment is 20 minutes.\n- Follow-up visit within 7 days: half fee.\n\n## Services\n- General check-up\n- Child check-up and vaccination\n- Skin, hair and acne treatment\n- Blood pressure and sugar test (PKR 300)\n- Basic lab sample collection (reports in 24 hours)\n- ECG (PKR 1,500)\n\n## Policies\n- Please arrive 10 minutes before your appointment.\n- Walk-ins are welcome, but patients with appointments are seen first.\n- To cancel, inform at least 2 hours before.\n- Bring old reports and prescriptions if you have them.\n"
+        }
+      },
+      "id": "a2",
+      "name": "Clinic AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "a3",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "id": "a4",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        300,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "name": "check_free_slots",
+        "description": "Check free 20-minute appointment slots for one doctor on one date. Input MUST be a JSON string like {\"doctor\":\"Dr. Ayesha Khan\",\"date\":\"2026-12-14\"}. Doctors: Dr. Ayesha Khan, Dr. Usman Ali, Dr. Sana Malik. Date format YYYY-MM-DD.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "PASTE_SUB_WORKFLOW_ID",
+          "mode": "id"
+        }
+      },
+      "id": "a6",
+      "name": "Check Free Slots Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a5",
+      "name": "Reply to Patient",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "name": "book_appointment",
+        "description": "Book an appointment after the patient confirmed. Input MUST be a JSON string like {\"doctor\":\"Dr. Ayesha Khan\",\"date\":\"2026-12-14\",\"time\":\"10:40\",\"name\":\"Ali Raza\",\"phone\":\"03001234567\",\"chat_id\":\"<PATIENT CHAT ID>\"}. Time in 24-hour HH:MM. Returns BOOKED or NOT BOOKED with a reason.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "PASTE_BOOKING_WORKFLOW_ID",
+          "mode": "id"
+        }
+      },
+      "id": "a7",
+      "name": "Book Appointment Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Clinic AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clinic AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to Patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clinic AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Clinic AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Free Slots Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

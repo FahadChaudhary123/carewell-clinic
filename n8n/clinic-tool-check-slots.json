@@ -1,0 +1,108 @@
+{
+  "name": "Clinic Tool - Check Free Slots",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "s1",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the AI's request: {\"doctor\":\"Dr. Ayesha Khan\",\"date\":\"2026-12-14\"}\nlet q = $json.query;\nlet data = {};\ntry { data = typeof q === 'string' ? JSON.parse(q) : (q || {}); }\ncatch (e) { const parts = String(q).split('|'); data = { doctor: parts[0], date: parts[1] }; }\n\nconst doctors = {\n  ayesha: { name: 'Dr. Ayesha Khan', days: [1,2,3,4,5,6], start: '10:00', end: '14:00' },\n  usman:  { name: 'Dr. Usman Ali',   days: [1,3,5],       start: '17:00', end: '21:00' },\n  sana:   { name: 'Dr. Sana Malik',  days: [2,4,6],       start: '16:00', end: '20:00' },\n};\nconst key = Object.keys(doctors).find(k => String(data.doctor || '').toLowerCase().includes(k));\nconst date = String(data.date || '').trim();\nconst valid = !!key && /^\\d{4}-\\d{2}-\\d{2}$/.test(date);\nconst d = valid ? date : '2026-01-01';\n\nreturn [{ json: { valid, key, doctor: key ? doctors[key] : null, date,\n  timeMin: `${d}T00:00:00+05:00`, timeMax: `${d}T23:59:59+05:00` } }];\n"
+      },
+      "id": "s2",
+      "name": "Parse Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "PASTE_YOUR_CALENDAR_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json.timeMin }}",
+        "timeMax": "={{ $json.timeMax }}",
+        "options": {
+          "timeMin": "={{ $json.timeMin }}",
+          "timeMax": "={{ $json.timeMax }}",
+          "singleEvents": true
+        }
+      },
+      "id": "s3",
+      "name": "Get Booked Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Work out free 20-minute slots for the doctor on that date (Pakistan time)\nconst p = $('Parse Request').first().json;\nif (!p.valid) {\n  return [{ json: { response: 'Could not understand. Send doctor name and date like {\"doctor\":\"Dr. Ayesha Khan\",\"date\":\"2026-12-14\"}.' } }];\n}\nconst doc = p.doctor;\nconst dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];\nconst dow = new Date(`${p.date}T12:00:00+05:00`).getUTCDay();\nif (!doc.days.includes(dow)) {\n  return [{ json: { response: `${doc.name} does not sit on ${dayNames[dow]}. Available days: ${doc.days.map(x => dayNames[x]).join(', ')}.` } }];\n}\n\n// Booked events = calendar events whose title contains the doctor's name\nconst booked = $input.all().map(i => i.json)\n  .filter(e => e.start && e.start.dateTime && (e.summary || '').toLowerCase().includes(p.key))\n  .map(e => ({ s: new Date(e.start.dateTime).getTime(), e: new Date(e.end.dateTime).getTime() }));\n\nconst toMs = t => new Date(`${p.date}T${t}:00+05:00`).getTime();\nconst fmt = ms => {\n  const d = new Date(ms + 5 * 3600000);           // shift to Pakistan time\n  let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0');\n  const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;\n  return `${h}:${m} ${ap}`;\n};\n\nconst SLOT = 20 * 60000;\nconst now = Date.now();\nconst free = [];\nfor (let cur = toMs(doc.start); cur + SLOT <= toMs(doc.end); cur += SLOT) {\n  const clash = booked.some(b => cur < b.e && cur + SLOT > b.s);\n  if (!clash && cur > now) free.push(fmt(cur));\n}\n\nconst response = free.length\n  ? `Free slots for ${doc.name} on ${dayNames[dow]} ${p.date}: ${free.join(', ')}`\n  : `Sorry, ${doc.name} has no free slots on ${dayNames[dow]} ${p.date}.`;\nreturn [{ json: { response } }];\n"
+      },
+      "id": "s4",
+      "name": "Find Free Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Request": {
+      "main": [
+        [
+          {
+            "node": "Get Booked Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Booked Events": {
+      "main": [
+        [
+          {
+            "node": "Find Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

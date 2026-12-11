@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareWell Family Clinic · Johar Town, Lahore · AI receptionist demo</title>
+<meta name="description" content="CareWell Family Clinic (demo). Ask questions, check free slots and book with our AI receptionist, any time of day.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%231f4d3a'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;650;800&display=swap" rel="stylesheet">
+<style>
+html, body { background: #ffffff; margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --paper: #eef2ee;
+  --ink: #17241d;
+  --ink-2: #3d4a43;
+  --muted: #6a766f;
+  --rule: #a9b3ad;
+  --accent: #1f4d3a;
+  --accent-soft: #dfe9e2;
+  --card: #f8faf8;
+  --fs: min(19.6vh, 13.2vw);
+  --radius: 22px;
+}
+body { font-family: Inter, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- HERO ---------- */
+.hero { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #fff; }
+.paper { position: absolute; inset: 0; background: var(--paper); opacity: 0; }
+.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nav { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+  padding: max(18px, calc(var(--fs) * .14)) max(20px, calc(var(--fs) * .27)); font-size: max(13px, calc(var(--fs) * .072)); font-weight: 450; z-index: 3; transform: translateY(-140%); }
+.nav ul { list-style: none; display: flex; gap: 1.6em; margin: 0; padding: 0; }
+.nav a { text-decoration: none; }
+.nav a:hover { color: var(--accent); }
+.brand { display: flex; align-items: center; gap: .55em; font-weight: 650; letter-spacing: -.01em; }
+.brand-dot { width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
+.word-wrap { position: absolute; left: 0; right: 0; top: 43%; transform: translateY(-50%); display: flex; justify-content: center; z-index: 2; }
+.word { display: flex; align-items: center; font-size: var(--fs); font-weight: 800; letter-spacing: -.045em; line-height: .8; gap: .026em; color: var(--ink); }
+.word span { display: block; }
+.pill { position: relative; height: 1.81em; width: .012em; border-radius: 999px; overflow: hidden; background: linear-gradient(180deg, #d7e8dc 0%, #b8d3c2 100%); clip-path: inset(50% 0); flex: none; }
+.pill video, .pill img { position: absolute; left: 50%; top: 0; height: 100%; width: max(100%, 4.2em); transform: translateX(-50%); object-fit: cover; object-position: center top; }
+.pill .hair { position: absolute; inset: 0; background: #b9c1bb; }
+.pill .ico { position: absolute; top: 50%; transform: translateY(-50%); width: .13em; height: .13em; color: #fff; opacity: 0; }
+.pill .ico svg { width: 100%; height: 100%; display: block; }
+.pill .ico.l { left: .16em; }
+.pill .ico.r { right: .16em; }
+.pill-tag { position: absolute; left: 50%; bottom: .16em; transform: translateX(-50%); font-size: max(12.5px, calc(var(--fs) * .1)); font-weight: 600; letter-spacing: .02em; color: #fff;
+  background: rgba(23,36,29,.38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: .45em .95em; border-radius: 999px; white-space: nowrap; opacity: 0; }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: calc(var(--fs) * .2);
+  padding: 0 max(20px, calc(var(--fs) * .27)) max(22px, calc(var(--fs) * .2)); z-index: 3; transform: translateY(160%); }
+.foot p { margin: 0; width: calc(var(--fs) * 1.6); max-width: 40vw; font-size: max(13px, calc(var(--fs) * .066)); line-height: 1.45; color: var(--ink-2); }
+.foot p::first-letter { float: left; font-size: 2.35em; font-weight: 650; line-height: .9; margin: .06em .1em 0 0; color: var(--ink); }
+.foot .rule { flex: 1; height: 1px; background: var(--rule); transform: scaleX(0); margin-bottom: 1.4em; }
+.btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; background: var(--accent); color: #fff; border-radius: 999px;
+  padding: .95em 1.6em; font-size: max(14px, calc(var(--fs) * .07)); display: inline-flex; align-items: center; gap: .6em; transition: transform .2s, background .2s; white-space: nowrap; }
+.btn:hover { background: #163a2b; transform: translateY(-1px); }
+.btn.ghost { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.btn.ghost:hover { background: var(--accent-soft); }
+
+/* ---------- SECTIONS ---------- */
+main section { padding: clamp(72px, 11vw, 140px) clamp(20px, 6vw, 88px); }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+h2 { font-size: clamp(36px, 5.6vw, 76px); line-height: .98; letter-spacing: -.04em; font-weight: 800; margin: 0 0 22px; max-width: 14ch; }
+.lead { font-size: clamp(16px, 1.4vw, 19px); line-height: 1.6; color: var(--ink-2); max-width: 52ch; margin: 0; }
+.head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; margin-bottom: clamp(36px, 5vw, 64px); }
+
+.doctors { background: #fff; }
+.doc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.doc { background: var(--card); border: 1px solid #e3e9e5; border-radius: var(--radius); padding: 30px; display: flex; flex-direction: column; gap: 18px; transition: transform .25s, box-shadow .25s; }
+.doc:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -24px rgba(23,36,29,.35); }
+.doc .av { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.doc h3 { margin: 0; font-size: 24px; letter-spacing: -.025em; }
+.doc .spec { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.doc dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; font-size: 15px; border-top: 1px solid #e3e9e5; padding-top: 18px; }
+.doc dt { color: var(--muted); }
+.doc dd { margin: 0; font-weight: 500; }
+.doc .btn { margin-top: auto; align-self: flex-start; font-size: 15px; padding: .8em 1.3em; }
+
+.services { background: var(--paper); }
+.svc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.svc-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--rule); font-size: clamp(18px, 2vw, 26px); letter-spacing: -.02em; font-weight: 500; }
+.svc-list li span:last-child { font-size: 15px; color: var(--muted); font-weight: 450; letter-spacing: 0; white-space: nowrap; }
+
+.how { background: var(--ink); color: #eef2ee; }
+.how h2 { color: #fff; }
+.how .lead { color: #b9c6be; }
+.how .eyebrow { color: #9fd1b4; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: s; }
+.step { border-top: 1px solid #3a4a41; padding-top: 22px; }
+.step::before { counter-increment: s; content: "0" counter(s); display: block; font-size: 13px; color: #9fd1b4; font-weight: 600; letter-spacing: .1em; margin-bottom: 26px; }
+.step h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: -.02em; color: #fff; }
+.step p { margin: 0; color: #b9c6be; line-height: 1.6; font-size: 15px; }
+
+.visit { background: #fff; }
+.visit-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(32px, 6vw, 90px); align-items: start; }
+.info { display: grid; gap: 0; border-top: 1px solid #dfe5e1; }
+.info div { display: flex; justify-content: space-between; gap: 24px; padding: 18px 0; border-bottom: 1px solid #dfe5e1; font-size: 16px; }
+.info dt { color: var(--muted); }
+.info dd { margin: 0; font-weight: 500; text-align: right; }
+.emerg { margin-top: 28px; background: #fbeeea; border: 1px solid #f1cfc4; color: #7a2a17; border-radius: 16px; padding: 18px 20px; font-size: 15px; line-height: 1.55; display: flex; gap: 14px; }
+.emerg svg { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+
+footer { background: var(--paper); padding: 36px clamp(20px, 6vw, 88px); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+footer a { color: var(--accent); font-weight: 500; }
+
+/* ---------- CHAT ---------- */
+.chat-fab { pointer-events: none; position: fixed; right: 22px; bottom: 22px; z-index: 50; box-shadow: 0 14px 36px -12px rgba(23,36,29,.55); font-size: 15px; padding: 1em 1.35em; opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s; }
+.chat-fab.on { opacity: 1; transform: none; pointer-events: auto; }
+.chat-fab .live { width: 8px; height: 8px; border-radius: 50%; background: #7fe0a8; box-shadow: 0 0 0 4px rgba(127,224,168,.25); }
+.chat { position: fixed; right: 22px; bottom: 22px; width: min(400px, calc(100vw - 24px)); height: min(620px, calc(100svh - 44px)); background: #fff; border-radius: 24px; z-index: 60;
+  box-shadow: 0 30px 80px -20px rgba(23,36,29,.45), 0 0 0 1px rgba(23,36,29,.06); display: flex; flex-direction: column; overflow: hidden;
+  transform-origin: bottom right; transform: scale(.92) translateY(14px); opacity: 0; pointer-events: none; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.chat.open { transform: none; opacity: 1; pointer-events: auto; }
+.chat-top { background: var(--accent); color: #fff; padding: 18px 18px 16px 20px; display: flex; align-items: center; gap: 12px; }
+.chat-top .av { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
+.chat-top b { display: block; font-size: 16px; letter-spacing: -.01em; }
+.chat-top small { font-size: 12.5px; opacity: .8; }
+.chat-x { margin-left: auto; background: rgba(255,255,255,.12); border: 0; color: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.chat-x:hover { background: rgba(255,255,255,.22); }
+.msgs { flex: 1; overflow-y: auto; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 10px; background: #f4f7f5; }
+.m { max-width: 85%; padding: 11px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+.m.bot { background: #fff; border: 1px solid #e3e9e5; border-bottom-left-radius: 6px; align-self: flex-start; }
+.m.me { background: var(--accent); color: #fff; border-bottom-right-radius: 6px; align-self: flex-end; }
+.m.note { align-self: center; background: transparent; color: var(--muted); font-size: 12.5px; text-align: center; padding: 4px 8px; }
+.typing { display: inline-flex; gap: 4px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: #9aa8a0; animation: b 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes b { 0%, 60%, 100% { transform: none; opacity: .5 } 30% { transform: translateY(-4px); opacity: 1 } }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 16px 10px; background: #f4f7f5; }
+.chips button { font: inherit; font-size: 13px; border: 1px solid #cfdad3; background: #fff; color: var(--ink); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.chips button:hover { border-color: var(--accent); color: var(--accent); }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e3e9e5; background: #fff; }
+.composer input { flex: 1; font: inherit; font-size: 15px; border: 1px solid #d6dfd9; border-radius: 999px; padding: 12px 16px; outline: none; min-width: 0; }
+.composer input:focus { border-color: var(--accent); }
+.composer button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; cursor: pointer; display: grid; place-items: center; flex: none; }
+.composer button:disabled { opacity: .5; cursor: default; }
+.disclaim { font-size: 11.5px; color: var(--muted); text-align: center; padding: 0 12px 10px; background: #fff; }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 980px) {
+  .doc-grid { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .visit-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  :root { --fs: min(34vw, 16.5vh); }
+  .nav { padding: 18px 20px; font-size: 13px; }
+  .nav ul { display: none; }
+  .word-wrap { top: 46%; padding: 0 20px; }
+  .word { flex-direction: column; gap: .03em; }
+  .pill { width: calc(100vw - 40px) !important; height: 1.5px; clip-path: inset(0 50%); }
+  .pill .ico { width: .16em; height: .16em; }
+  .pill-tag { font-size: 12.5px; }
+  .foot { flex-wrap: wrap; gap: 14px; padding: 0 20px 22px; }
+  .foot p { width: 100%; max-width: none; font-size: 13px; line-height: 1.5; }
+  .foot .rule { margin-bottom: 0; align-self: center; }
+  .foot .btn { font-size: 14px; padding: .8em 1.2em; }
+  .steps { grid-template-columns: 1fr; }
+  .chat { right: 12px; bottom: 12px; }
+  .chat-fab { right: 14px; bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="paper" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="none" id="lines"></svg>
+  </div>
+
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#top" aria-label="CareWell Family Clinic home">
+      <span class="brand-dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.5v9M1.5 6h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      CareWell
+    </a>
+    <ul>
+      <li><a href="#doctors">Doctors</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#how">AI receptionist</a></li>
+      <li><a href="#visit">Visit us</a></li>
+    </ul>
+  </nav>
+
+  <div class="word-wrap">
+    <h1 class="word" aria-label="CareWell Family Clinic: care, any time">
+      <span aria-hidden="true">CA</span>
+      <span class="pill" aria-hidden="true">
+        <video muted playsinline loop preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261029_084140_0b1278a9-189f-4d9e-9a36-00f6a21e4788.mp4"></video>
+        <span class="hair"></span>
+        <span class="ico l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>
+        <span class="ico r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></span>
+        <span class="pill-tag">Open Mon–Sat · 10 AM–9 PM</span>
+      </span>
+      <span aria-hidden="true">RE</span>
+    </h1>
+  </div>
+
+  <div class="foot">
+    <p>Walk in, or book in seconds. Our AI receptionist answers questions, finds a free slot and reminds you the day before, at any hour. A real person is always one message away.</p>
+    <span class="rule" aria-hidden="true"></span>
+    <button class="btn" data-open-chat>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+      Book with AI
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="doctors" id="doctors">
+    <div class="head-row">
+      <div>
+        <p class="eyebrow">Our doctors</p>
+        <h2>Three doctors. One easy booking.</h2>
+      </div>
+      <p class="lead">Every appointment is 20 minutes. Follow-up visits within 7 days are half price. Tap a doctor to see their free slots.</p>
+    </div>
+    <div class="doc-grid">
+      <article class="doc">
+        <div class="av" aria-hidden="true">AK</div>
+        <div><h3>Dr. Ayesha Khan</h3><p class="spec">General Physician</p></div>
+        <dl><dt>Days</dt><dd>Mon – Sat</dd><dt>Time</dt><dd>10:00 AM – 2:00 PM</dd><dt>Fee</dt><dd>PKR 2,000</dd></dl>
+        <button class="btn ghost" data-ask="Is Dr. Ayesha Khan free tomorrow?">Check free slots</button>
+      </article>
+      <article class="doc">
+        <div class="av" aria-hidden="true">UA</div>
+        <div><h3>Dr. Usman Ali</h3><p class="spec">Child Specialist</p></div>
+        <dl><dt>Days</dt><dd>Mon · Wed · Fri</dd><dt>Time</dt><dd>5:00 PM – 9:00 PM</dd><dt>Fee</dt><dd>PKR 2,500</dd></dl>
+        <button class="btn ghost" data-ask="When is Dr. Usman Ali free this week?">Check free slots</button>
+      </article>
+      <article class="doc">
+        <div class="av" aria-hidden="true">SM</div>
+        <div><h3>Dr. Sana Malik</h3><p class="spec">Skin Specialist</p></div>
+        <dl><dt>Days</dt><dd>Tue · Thu · Sat</dd><dt>Time</dt><dd>4:00 PM – 8:00 PM</dd><dt>Fee</dt><dd>PKR 3,000</dd></dl>
+        <button class="btn ghost" data-ask="When is Dr. Sana Malik free this week?">Check free slots</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="services" id="services">
+    <div class="head-row">
+      <div>
+        <p class="eyebrow">Services</p>
+        <h2>Everyday care for the whole family.</h2>
+      </div>
+      <p class="lead">Bring your old reports and prescriptions. Lab reports are ready within 24 hours.</p>
+    </div>
+    <ul class="svc-list">
+      <li><span>General check-up</span><span>Dr. Ayesha Khan</span></li>
+      <li><span>Child check-up and vaccination</span><span>Dr. Usman Ali</span></li>
+      <li><span>Skin, hair and acne treatment</span><span>Dr. Sana Malik</span></li>
+      <li><span>Blood pressure and sugar test</span><span>PKR 300</span></li>
+      <li><span>ECG</span><span>PKR 1,500</span></li>
+      <li><span>Lab sample collection</span><span>Reports in 24 hours</span></li>
+    </ul>
+  </section>
+
+  <section class="how" id="how">
+    <div class="head-row">
+      <div>
+        <p class="eyebrow">AI receptionist</p>
+        <h2>Never wait on hold again.</h2>
+      </div>
+      <p class="lead">Chat here, on WhatsApp or Telegram, in English or Urdu. It never gives medical advice. It books, reminds and hands you to a person when you need one.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Ask anything</h3><p>Timings, fees, doctors and services, answered instantly from the clinic's own information.</p></div>
+      <div class="step"><h3>Book a real slot</h3><p>It checks the live calendar, offers free times and books only after you confirm.</p></div>
+      <div class="step"><h3>Get a reminder</h3><p>The evening before, you get a reminder with your booking ref. Cancel or move it by replying.</p></div>
+      <div class="step"><h3>Talk to a person</h3><p>Ask for the receptionist at any time, and a staff member takes over the chat.</p></div>
+    </div>
+  </section>
+
+  <section class="visit" id="visit">
+    <div class="visit-grid">
+      <div>
+        <p class="eyebrow">Visit us</p>
+        <h2>Main Boulevard, Johar Town.</h2>
+        <p class="lead">Free parking in front of the clinic. Please arrive 10 minutes before your appointment. Walk-ins are welcome; booked patients are seen first.</p>
+        <div class="emerg" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span><b>Emergency?</b> Chest pain, trouble breathing, heavy bleeding or fainting: call <b>1122</b> or go to the nearest hospital emergency now. Don't wait for an appointment.</span>
+        </div>
+      </div>
+      <dl class="info">
+        <div><dt>Address</dt><dd>12-G, Main Boulevard, Johar Town, Lahore</dd></div>
+        <div><dt>Monday – Saturday</dt><dd>10:00 AM – 9:00 PM</dd></div>
+        <div><dt>Sunday</dt><dd>Closed</dd></div>
+        <div><dt>Phone / WhatsApp</dt><dd>0300-0000000</dd></div>
+        <div><dt>Payment</dt><dd>Cash, card, JazzCash, Easypaisa</dd></div>
+        <div><dt>Cancellations</dt><dd>At least 2 hours before</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>CareWell Family Clinic is a fictional demo clinic. Names, numbers and address are not real.</span>
+  <span>AI receptionist built with n8n by <a href="https://fahad-taj-portfolio.vercel.app/" target="_blank" rel="noopener">Mohammad Fahad Taj</a></span>
+</footer>
+
+<button class="btn chat-fab" data-open-chat aria-label="Open chat with CareWell AI receptionist"><span class="live" aria-hidden="true"></span>Chat with us</button>
+
+<section class="chat" id="chat" role="dialog" aria-modal="false" aria-label="CareWell AI receptionist">
+  <div class="chat-top">
+    <span class="av" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 12 12"><path d="M6 1.5v9M1.5 6h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <div><b>CareWell Assistant</b><small id="chat-status">Replies in seconds · English &amp; Urdu</small></div>
+    <button class="chat-x" id="chat-close" aria-label="Close chat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="chips" id="chips">
+    <button>What are the clinic timings?</button>
+    <button>Book with the child specialist</button>
+    <button>Skin doctor ki fee kitni hai?</button>
+  </div>
+  <form class="composer" id="composer">
+    <label class="sr" for="chat-input">Your message</label>
+    <input id="chat-input" autocomplete="off" placeholder="Type your message…" maxlength="500">
+    <button type="submit" id="send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <div class="disclaim">AI assistant · not medical advice · emergencies: call 1122</div>
+</section>
+
+<script>
+/* ======== CONFIG: paste your n8n Chat Trigger URL here, then redeploy ======== */
+const CHAT_WEBHOOK_URL = "/api/chat";
+/* ============================================================================== */
+
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s);
+  const pill = $('.pill'), word = $('.word'), video = $('.pill video');
+  const mobile = () => innerWidth <= 720;
+
+  // flowing lines in the paper background
+  const svg = $('#lines'); let d = '';
+  for (let i = 0; i < 15; i++) {
+    const y = 980 - i * 62, w = (1.2 + (i * 7 % 10) / 10 * 2.7).toFixed(1), o = (.55 + (i * 3 % 10) / 33).toFixed(2);
+    d += `<path d="M-60 ${y} C 380 ${y - 120}, 620 ${y - 420}, 980 ${y - 470} S 1380 ${y - 760}, 1520 ${y - 900}" fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}"/>`;
+  }
+  svg.innerHTML = d;
+
+  const fs = () => parseFloat(getComputedStyle(word).fontSize);
+  let anims = [];
+  function reveal() {
+    anims.forEach(a => a.cancel()); anims = [];
+    const f = fs(), D = 2100, opt = { duration: D, fill: 'forwards' };
+    if (mobile()) {
+      const W = innerWidth - 40, H = W / 1.85;
+      anims.push(pill.animate([
+        { height: '1.5px', clipPath: 'inset(0 50%)', offset: 0 },
+        { height: '1.5px', clipPath: 'inset(0 0%)', offset: .14 },
+        { height: H * .1 + 'px', clipPath: 'inset(0 0%)', offset: .3, easing: 'cubic-bezier(.45,0,.3,1)' },
+        { height: H * .55 + 'px', clipPath: 'inset(0 0%)', offset: .58, easing: 'cubic-bezier(.4,0,.2,1)' },
+        { height: H + 'px', clipPath: 'inset(0 0%)', offset: 1 }], { ...opt, easing: 'cubic-bezier(.5,0,.3,1)' }));
+      anims.push(word.animate([{ gap: '.03em', offset: 0 }, { gap: '.03em', offset: .14 }, { gap: '.1em', offset: 1 }], opt));
+    } else {
+      anims.push(pill.animate([
+        { width: f * .012 + 'px', clipPath: 'inset(50% 0)', offset: 0 },
+        { width: f * .012 + 'px', clipPath: 'inset(0% 0)', offset: .14, easing: 'cubic-bezier(.5,0,.3,1)' },
+        { width: f * .16 + 'px', clipPath: 'inset(0% 0)', offset: .3, easing: 'cubic-bezier(.45,0,.3,1)' },
+        { width: f * 1.81 + 'px', clipPath: 'inset(0% 0)', offset: .58, easing: 'cubic-bezier(.4,0,.2,1)' },
+        { width: f * 3.62 + 'px', clipPath: 'inset(0% 0)', offset: 1 }], opt));
+      anims.push(word.animate([{ gap: '.026em', offset: 0 }, { gap: '.026em', offset: .14 }, { gap: '.05em', offset: .58 }, { gap: '.085em', offset: 1 }], opt));
+    }
+    const at = (el, kf, a, b, easing = 'linear') => anims.push(el.animate(kf, { duration: D * (b - a), delay: D * a, fill: 'both', easing }));
+    at($('.pill .hair'), [{ opacity: 1 }, { opacity: 0 }], .14, .3);
+    at($('.paper'), [{ opacity: 0 }, { opacity: 1 }], .45, .78);
+    at($('.nav'), [{ transform: 'translateY(-140%)' }, { transform: 'none' }], .5, .86, 'cubic-bezier(.2,.8,.2,1)');
+    at($('.foot'), [{ transform: 'translateY(160%)' }, { transform: 'none' }], .52, .9, 'cubic-bezier(.2,.8,.2,1)');
+    at($('.foot .rule'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], .4, .95, 'cubic-bezier(.2,.8,.2,1)');
+    document.querySelectorAll('.pill .ico, .pill-tag').forEach(el => at(el, [{ opacity: 0 }, { opacity: .9 }], .8, 1));
+    anims.forEach(a => reduce && a.finish());
+  }
+  const start = () => { video.play().catch(() => {}); reveal(); };
+  new IntersectionObserver(([e]) => $('.chat-fab').classList.toggle('on', !e.isIntersecting), { threshold: .25 }).observe($('.hero'));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+  if (reduce) video.removeAttribute('loop');
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { anims.forEach(a => a.finish()); reveal(); anims.forEach(a => a.finish()); }, 150); });
+
+  /* ---------------- chat ---------------- */
+  const chat = $('#chat'), msgs = $('#msgs'), input = $('#chat-input'), send = $('#send'), chips = $('#chips');
+  let sessionId; try { sessionId = localStorage.getItem('cw_sid'); } catch (e) {}
+  if (!sessionId) { sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); try { localStorage.setItem('cw_sid', sessionId); } catch (e) {} }
+  let greeted = false, busy = false;
+  const history = [];   // sent to the server so the assistant remembers the chat
+
+  const add = (text, who) => { const m = document.createElement('div'); m.className = 'm ' + who; m.textContent = text; msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m; };
+  function openChat(prefill) {
+    chat.classList.add('open'); $('.chat-fab').style.visibility = 'hidden';
+    if (!greeted) {
+      greeted = true;
+      add('Assalam o Alaikum! 👋 I\'m the CareWell assistant. I can answer questions, check free slots and book your appointment. How can I help?', 'bot');
+      if (!CHAT_WEBHOOK_URL) add('Demo note: the live AI agent is not connected to this page yet.', 'note');
+    }
+    if (prefill) ask(prefill); else setTimeout(() => input.focus(), 250);
+  }
+  function closeChat() { chat.classList.remove('open'); $('.chat-fab').style.visibility = ''; }
+
+  async function ask(text) {
+    text = text.trim(); if (!text || busy) return;
+    chips.style.display = 'none';
+    add(text, 'me'); input.value = ''; busy = true; send.disabled = true;
+    const t = add('', 'bot'); t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    try {
+      if (!CHAT_WEBHOOK_URL) throw new Error('not-configured');
+      const r = await fetch(CHAT_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', sessionId, chatInput: text, history: history.slice(-16) }) });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const data = await r.json();
+      const out = (Array.isArray(data) ? data[0] : data) || {};
+      const reply = String(out.output || out.text || out.response || 'Sorry, I could not answer that. Please try again.').replace(/\*\*(.+?)\*\*/g, '$1');
+      t.textContent = reply;
+      history.push({ role: 'user', text }, { role: 'model', text: reply });
+    } catch (e) {
+      t.textContent = e.message === 'not-configured'
+        ? 'The live assistant is being connected. Meanwhile, you can message us on WhatsApp at 0300-0000000 (demo number).'
+        : 'Sorry, I can\'t reach the assistant right now. Please try again in a moment, or message us on WhatsApp.';
+    } finally { busy = false; send.disabled = false; msgs.scrollTop = msgs.scrollHeight; input.focus(); }
+  }
+
+  document.querySelectorAll('[data-open-chat]').forEach(b => b.addEventListener('click', () => openChat()));
+  document.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', () => openChat(b.dataset.ask)));
+  chips.querySelectorAll('button').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+  $('#chat-close').addEventListener('click', closeChat);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && chat.classList.contains('open')) closeChat(); });
+  $('#composer').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+})();
+</script>
+</body>
+</html>

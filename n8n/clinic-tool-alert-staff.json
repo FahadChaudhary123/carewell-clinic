@@ -1,0 +1,168 @@
+{
+  "name": "Clinic Tool - Alert Staff",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "h1",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input: {\"reason\":\"...\",\"summary\":\"...\",\"patient_name\":\"...\",\"phone\":\"...\",\"chat_id\":\"...\",\"urgent\":false}\nlet q = $json.query, d = {};\ntry { d = typeof q === 'string' ? JSON.parse(q) : (q || {}); } catch (e) { d = { reason: String(q) }; }\nconst chatId = String(d.chat_id || '').trim();\nconst urgent = d.urgent === true || String(d.urgent).toLowerCase() === 'true';\nconst name = d.patient_name || 'Unknown', phone = d.phone || 'not given';\nconst staffText = `${urgent ? '\ud83d\udea8 URGENT - ' : '\ud83d\ude4b '}Patient needs a human\\n\\nName: ${name}\\nPhone: ${phone}\\nID: ${chatId}\\nReason: ${d.reason || '-'}\\nSummary: ${d.summary || '-'}\\n\\n\ud83d\udc49 Reply to THIS message to talk to the patient.\\n\ud83d\udc49 Send /done ${chatId} to give the chat back to the bot.`;\nreturn [{ json: { staffText, row: { 'Chat ID': chatId, 'Patient Name': name, 'Phone': phone,\n  'Reason': d.reason || '', 'Status': 'Open', 'Opened At': new Date().toISOString() } } }];\n"
+      },
+      "id": "h2",
+      "name": "Parse Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_STAFF_CHAT_ID",
+        "text": "={{ $json.staffText }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "h3",
+      "name": "Alert Staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Parse Alert').first().json.row }];"
+      },
+      "id": "h4",
+      "name": "Prepare Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Handoffs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Chat ID"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "h5",
+      "name": "Open Handoff",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { response: 'HANDED OFF: staff have been alerted and will reply to the patient in this chat.' } }];"
+      },
+      "id": "h6",
+      "name": "Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alert": {
+      "main": [
+        [
+          {
+            "node": "Alert Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Staff": {
+      "main": [
+        [
+          {
+            "node": "Prepare Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Row": {
+      "main": [
+        [
+          {
+            "node": "Open Handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open Handoff": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

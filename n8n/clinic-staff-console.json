@@ -1,0 +1,340 @@
+{
+  "name": "Clinic - Staff Console (Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cx3",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "x3",
+      "name": "Is /done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Route Message').first().json;\nreturn [{ json: { 'Chat ID': r.target, 'Status': 'Closed', 'Closed At': new Date().toISOString() } }];\n"
+      },
+      "id": "x4",
+      "name": "Prepare Close",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Handoffs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Chat ID"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "x5",
+      "name": "Close Handoff",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_STAFF_CHAT_ID",
+        "text": "=Closed chat {{ $('Route Message').item.json.target }}. The AI assistant is answering this patient again.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "x7",
+      "name": "Confirm Close to Staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cx8",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "x8",
+      "name": "Is Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_STAFF_CHAT_ID",
+        "text": "=\u2713 Sent to {{ $('Route Message').item.json.target }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "x10",
+      "name": "Confirm Sent to Staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_STAFF_CHAT_ID",
+        "text": "=Staff commands:\\n\u2022 Reply to a patient alert/message \u2192 your text goes to the patient\\n\u2022 /reply <ID> <message> \u2192 send a message to a patient\\n\u2022 /done <ID> \u2192 finish, the AI assistant takes over again",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "x11",
+      "name": "Staff Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "a1",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Who sent this message: clinic staff or a patient?\nconst STAFF_CHAT_ID = 'PASTE_STAFF_CHAT_ID';\nconst msg = $json.message || {};\nconst chatId = String((msg.chat || {}).id ?? '');\nconst text = String(msg.text || '').trim();\nconst name = [(msg.from || {}).first_name, (msg.from || {}).last_name].filter(Boolean).join(' ');\n\nif (chatId !== STAFF_CHAT_ID) return [];   // only clinic staff use this Telegram bot now\n\n// Staff commands: \"/reply 12345 message\", \"/done 12345\", or just REPLY to a bot alert message\nlet action = 'help', target = '', body = '';\nconst replied = String((msg.reply_to_message || {}).text || '').match(/ID:\\s*(-?\\d+)/);\nconst m = text.match(/^\\/(\\w+)(?:@\\w+)?\\s*(-?\\d+)?\\s*([\\s\\S]*)$/);\nif (m) { action = m[1].toLowerCase(); target = m[2] || (replied ? replied[1] : ''); body = m[3].trim(); }\nelse if (replied) { action = 'reply'; target = replied[1]; body = text; }\nif (!['reply', 'done'].includes(action) || !target || (action === 'reply' && !body)) action = 'help';\nreturn [{ json: { isStaff: true, action, target, body } }];\n"
+      },
+      "id": "x1",
+      "name": "Route Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "PASTE_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Route Message').item.json.target }}",
+        "textBody": "=\u2705 Our receptionist has finished helping you. You can keep chatting with our assistant anytime. Thank you for contacting CareWell Family Clinic!",
+        "additionalFields": {}
+      },
+      "id": "t1",
+      "name": "Tell Patient Bot Is Back",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -420
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "PASTE_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.target }}",
+        "textBody": "=\ud83d\udc69\u200d\u2695\ufe0f Receptionist: {{ $json.body }}",
+        "additionalFields": {}
+      },
+      "id": "t2",
+      "name": "Send Staff Reply to Patient",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -260
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Route Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Message": {
+      "main": [
+        [
+          {
+            "node": "Is /done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is /done?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Close",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Close": {
+      "main": [
+        [
+          {
+            "node": "Close Handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Handoff": {
+      "main": [
+        [
+          {
+            "node": "Tell Patient Bot Is Back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell Patient Bot Is Back": {
+      "main": [
+        [
+          {
+            "node": "Confirm Close to Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Staff Reply to Patient",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Staff Help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Staff Reply to Patient": {
+      "main": [
+        [
+          {
+            "node": "Confirm Sent to Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

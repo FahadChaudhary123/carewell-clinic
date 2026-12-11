@@ -1,0 +1,296 @@
+{
+  "name": "Clinic Tool - Book Appointment",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b1",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input from AI: {\"doctor\":\"Dr. Ayesha Khan\",\"date\":\"2026-12-14\",\"time\":\"10:40\",\"name\":\"Ali Raza\",\"phone\":\"03001234567\",\"chat_id\":\"123\"}\nlet q = $json.query, d = {};\ntry { d = typeof q === 'string' ? JSON.parse(q) : (q || {}); } catch (e) { return [{ json: { error: 'Input must be JSON.' } }]; }\n\nconst doctors = {\n  ayesha: { name: 'Dr. Ayesha Khan', days: [1,2,3,4,5,6], start: '10:00', end: '14:00' },\n  usman:  { name: 'Dr. Usman Ali',   days: [1,3,5],       start: '17:00', end: '21:00' },\n  sana:   { name: 'Dr. Sana Malik',  days: [2,4,6],       start: '16:00', end: '20:00' },\n};\nconst dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];\nconst fail = msg => [{ json: { error: msg, timeMin: '2026-01-01T00:00:00+05:00', timeMax: '2026-01-01T23:59:59+05:00' } }];\n\nconst key = Object.keys(doctors).find(k => String(d.doctor || '').toLowerCase().includes(k));\nif (!key) return fail('Unknown doctor.');\nconst doc = doctors[key];\nconst date = String(d.date || '').trim();\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return fail('Date must be YYYY-MM-DD.');\n\n// time: \"10:40\", \"10:40 AM\", \"6 pm\"\nconst tm = String(d.time || '').trim().toLowerCase().match(/^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?$/);\nif (!tm) return fail('Time must be like 10:40 or 6:20 PM.');\nlet h = +tm[1]; const m = +(tm[2] || 0);\nif (tm[3] === 'pm' && h < 12) h += 12;\nif (tm[3] === 'am' && h === 12) h = 0;\nconst hhmm = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;\n\nconst name = String(d.name || '').trim();\nif (name.length < 3) return fail('Patient full name is missing.');\nlet phone = String(d.phone || '').replace(/\\D/g, '');\nif (phone.startsWith('92')) phone = '0' + phone.slice(2);\nif (!/^03\\d{9}$/.test(phone)) return fail('Phone must be a Pakistani mobile like 03001234567.');\n\nconst dow = new Date(`${date}T12:00:00+05:00`).getUTCDay();\nif (!doc.days.includes(dow)) return fail(`${doc.name} does not sit on ${dayNames[dow]}.`);\nconst toMs = t => new Date(`${date}T${t}:00+05:00`).getTime();\nconst startMs = toMs(hhmm), endMs = startMs + 20 * 60000;\nif (startMs < toMs(doc.start) || endMs > toMs(doc.end) || (startMs - toMs(doc.start)) % (20 * 60000) !== 0)\n  return fail(`${hhmm} is not a valid slot. ${doc.name} sees patients ${doc.start}-${doc.end} in 20-minute slots.`);\nif (startMs <= Date.now()) return fail('This time has already passed.');\n\nconst iso = ms => new Date(ms + 5 * 3600000).toISOString().slice(0, 19) + '+05:00';\nconst h12 = (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h >= 12 ? ' PM' : ' AM');\n\nreturn [{ json: { key, doctorName: doc.name, date, dayName: dayNames[dow], time12: h12,\n  startMs, endMs, startISO: iso(startMs), endISO: iso(endMs), name, phone, chatId: String(d.chat_id || ''),\n  timeMin: `${date}T00:00:00+05:00`, timeMax: `${date}T23:59:59+05:00` } }];\n"
+      },
+      "id": "b2",
+      "name": "Parse Booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "PASTE_YOUR_CALENDAR_ID",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json.timeMin }}",
+        "timeMax": "={{ $json.timeMax }}",
+        "options": {
+          "timeMin": "={{ $json.timeMin }}",
+          "timeMax": "={{ $json.timeMax }}",
+          "singleEvents": true
+        }
+      },
+      "id": "b3",
+      "name": "Get Day Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Make sure the slot is still free\nconst p = $('Parse Booking').first().json;\nif (p.error) return [{ json: { ok: false, response: 'NOT BOOKED: ' + p.error } }];\nconst clash = $input.all().map(i => i.json)\n  .filter(e => e.start && e.start.dateTime && (e.summary || '').toLowerCase().includes(p.key))\n  .some(e => p.startMs < new Date(e.end.dateTime).getTime() && p.endMs > new Date(e.start.dateTime).getTime());\nif (clash) return [{ json: { ok: false, response: `NOT BOOKED: ${p.time12} is already taken for ${p.doctorName}. Check free slots again.` } }];\nreturn [{ json: { ok: true, ...p } }];\n"
+      },
+      "id": "b4",
+      "name": "Check Slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5",
+      "name": "Slot Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "value": "PASTE_YOUR_CALENDAR_ID",
+          "mode": "id"
+        },
+        "start": "={{ $json.startISO }}",
+        "end": "={{ $json.endISO }}",
+        "additionalFields": {
+          "summary": "={{ $json.doctorName }} - {{ $json.name }}",
+          "description": "=Patient: {{ $json.name }}\nPhone: {{ $json.phone }}\nTelegram chat: {{ $json.chatId }}\nBooked by CareWell AI assistant"
+        }
+      },
+      "id": "b6",
+      "name": "Create Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Row for Google Sheets\nconst p = $('Check Slot').first().json;\nreturn [{ json: {\n  'Booking ID': $json.id,\n  'Patient Name': p.name,\n  'Phone': p.phone,\n  'Doctor': p.doctorName,\n  'Date': p.date,\n  'Time': p.time12,\n  'Status': 'Booked',\n  'Chat ID': p.chatId,\n  'Booked At': new Date().toISOString(),\n} }];\n"
+      },
+      "id": "b7",
+      "name": "Prepare Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "b8",
+      "name": "Save to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1420,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Check Slot').first().json;\nconst id = String($('Create Event').first().json.id || '');\nreturn [{ json: { response: `BOOKED: ${p.doctorName}, ${p.dayName} ${p.date} at ${p.time12}. Patient: ${p.name} (${p.phone}). Booking ref: ${id.slice(-6).toUpperCase()}` } }];\n"
+      },
+      "id": "b9",
+      "name": "Booking Confirmed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b10",
+      "name": "Not Booked",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Booking": {
+      "main": [
+        [
+          {
+            "node": "Get Day Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Day Events": {
+      "main": [
+        [
+          {
+            "node": "Check Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Slot": {
+      "main": [
+        [
+          {
+            "node": "Slot Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Free?": {
+      "main": [
+        [
+          {
+            "node": "Create Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "main": [
+        [
+          {
+            "node": "Prepare Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Row": {
+      "main": [
+        [
+          {
+            "node": "Save to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Booking Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "name": "Clinic - Daily Reminders (Step 5)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "id": "r1",
+      "name": "Every Day 7 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "r2",
+      "name": "Read Appointments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tomorrow's booked appointments (Pakistan time) that still need a reminder\nconst pk = new Date(Date.now() + 5 * 3600000);\npk.setUTCDate(pk.getUTCDate() + 1);\nconst tomorrow = pk.toISOString().slice(0, 10);\n\nconst toMin = t => { const m = String(t).match(/(\\d+):(\\d+)\\s*(AM|PM)/i); if (!m) return 0;\n  let h = +m[1] % 12; if (m[3].toUpperCase() === 'PM') h += 12; return h * 60 + +m[2]; };\n\nreturn $input.all().map(i => i.json)\n  .filter(r => String(r['Date']) === tomorrow\n            && String(r['Status']).toLowerCase() === 'booked'\n            && String(r['Chat ID'] || '').trim() !== ''\n            && String(r['Reminder Sent'] || '').toLowerCase() !== 'yes')\n  .sort((a, b) => toMin(a['Time']) - toMin(b['Time']))\n  .map(r => ({ json: {\n    bookingId: r['Booking ID'],\n    chatId: String(r['Chat ID']).trim(),\n    text: `Assalam o Alaikum ${r['Patient Name']}! \ud83d\udc4b\\n\\nReminder: your appointment at CareWell Family Clinic is TOMORROW.\\n\\n\ud83e\ude7a ${r['Doctor']}\\n\ud83d\udcc5 ${r['Date']}\\n\u23f0 ${r['Time']}\\n\ud83d\udd16 Ref: ${String(r['Booking ID']).slice(-6).toUpperCase()}\\n\\nPlease arrive 10 minutes early and bring any old reports.\\nNeed to cancel or change the time? Just reply to this message.`,\n  } }));\n"
+      },
+      "id": "r3",
+      "name": "Find Tomorrow",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "r4",
+      "name": "Send Reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        -100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mark reminders as sent (only the ones Telegram accepted)\nconst src = $('Find Tomorrow').all();\nreturn $input.all()\n  .map((it, i) => ({ ok: it.json.ok !== false && !it.json.error, id: src[i] && src[i].json.bookingId }))\n  .filter(x => x.ok && x.id)\n  .map(x => ({ json: { 'Booking ID': x.id, 'Reminder Sent': 'yes' } }));\n"
+      },
+      "id": "r5",
+      "name": "Prepare Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Booking ID"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "r6",
+      "name": "Mark Reminder Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One summary message for clinic staff\nconst pk = new Date(Date.now() + 5 * 3600000);\npk.setUTCDate(pk.getUTCDate() + 1);\nconst tomorrow = pk.toISOString().slice(0, 10);\nconst toMin = t => { const m = String(t).match(/(\\d+):(\\d+)\\s*(AM|PM)/i); if (!m) return 0;\n  let h = +m[1] % 12; if (m[3].toUpperCase() === 'PM') h += 12; return h * 60 + +m[2]; };\n\nconst rows = $input.all().map(i => i.json)\n  .filter(r => String(r['Date']) === tomorrow && String(r['Status']).toLowerCase() === 'booked');\n\nconst byDoc = {};\nrows.forEach(r => (byDoc[r['Doctor']] = byDoc[r['Doctor']] || []).push(r));\n\nlet text = `\ud83d\udccb Tomorrow's schedule (${tomorrow}) - ${rows.length} appointment(s)\\n`;\nfor (const doc of Object.keys(byDoc).sort()) {\n  text += `\\n${doc}:\\n` + byDoc[doc].sort((a, b) => toMin(a['Time']) - toMin(b['Time']))\n    .map(r => `  ${r['Time']} - ${r['Patient Name']} (${r['Phone']})`).join('\\n') + '\\n';\n}\nif (!rows.length) text += '\\nNo appointments booked.';\nreturn [{ json: { text } }];\n"
+      },
+      "id": "r7",
+      "name": "Staff Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_STAFF_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "r8",
+      "name": "Send to Staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Every Day 7 PM": {
+      "main": [
+        [
+          {
+            "node": "Read Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Appointments": {
+      "main": [
+        [
+          {
+            "node": "Find Tomorrow",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Staff Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Tomorrow": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder": {
+      "main": [
+        [
+          {
+            "node": "Prepare Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Update": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staff Summary": {
+      "main": [
+        [
+          {
+            "node": "Send to Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}
